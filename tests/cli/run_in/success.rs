@@ -84,6 +84,8 @@ const DOCK_HOSTPATHS_VAR_NAME: &str = "DOCK_HOSTPATHS";
 // Then (A) the command returns an exit code of 0
 //     AND (B) the command STDERR is empty
 //     AND (C) the command STDOUT contains 'hi'
+//     AND (D) the target image hasn't been replaced
+//     AND (E) the original container is still running
 fn run_in_unchanged_env_while_container_is_running() {
     let test_name = "run_in_unchanged_env_while_container_is_running";
     // (1)
@@ -97,11 +99,12 @@ fn run_in_unchanged_env_while_container_is_running() {
         docker::assert_kill_image_container(&test.image_tagged_name);
     };
     // (2)
-    assert_run::assert_run(
-        "docker",
-        &["run", "--detach", "--rm", &test.image_tagged_name, "sleep", "60"],
+    let container_id = docker::assert_run_detached(
+        &test.image_tagged_name,
+        &["sleep", "60"],
     );
     // (3)
+    let old_image_id = docker::assert_get_image_id(&test.image_tagged_name);
 
     let cmd_result = run_test_cmd(&test.dir, &[test_name, "echo", "hi"]);
 
@@ -112,6 +115,11 @@ fn run_in_unchanged_env_while_container_is_running() {
         .stderr("")
         // (C)
         .stdout("hi\n");
+    // (D)
+    let new_image_id = docker::assert_get_image_id(&test.image_tagged_name);
+    assert_eq!(new_image_id, old_image_id);
+    // (E)
+    docker::assert_container_is_running(&container_id);
 }
 
 #[test]
