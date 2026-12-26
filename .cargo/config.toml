@@ -1,0 +1,8 @@
+# Copyright 2026 Sean Kelleher. All rights reserved.
+# Use of this source code is governed by an MIT
+# licence that can be found in the LICENCE file.
+
+# These are used as defaults, and can be overridden by setting the corresponding
+# environment variables.
+[env]
+DOCK_DEFAULT_TEMPLATES_SOURCE = "git:https://github.com/ezanmoto/dock_init_templates.git:0.1:./templates"

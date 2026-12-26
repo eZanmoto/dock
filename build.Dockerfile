@@ -30,5 +30,3 @@ RUN \
         --version=1.1.3 \
         --locked \
         just
-
-ENV DOCK_DEFAULT_TEMPLATES_SOURCE git:https://github.com/ezanmoto/dock_init_templates.git:0.1:./templates
