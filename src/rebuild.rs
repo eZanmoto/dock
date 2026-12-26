@@ -2,6 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
+use std::env;
 use std::error::Error;
 use std::ffi::OsStr;
 use std::ffi::OsString;
@@ -37,12 +38,35 @@ pub fn rebuild_with_streaming_output(
         cache_img,
         strs_to_os_strings(args),
         |build_args| {
-            let build_result = docker::stream_run(build_args, &[])?;
+            let build_result = docker::stream_run(build_args, &build_envs())?;
 
             Ok((build_result, build_result.success()))
         },
     )
 }
+
+// `build_envs` returns the environment variables that should be added when
+// running `docker build`.
+//
+// By default, BuildKit attaches a provenance attestation to each image, which
+// includes the time of the build. With the containerd image store this gives
+// an image a new ID each time it's built, even if nothing has changed. This
+// means that the old image can't be removed after an unchanged rebuild if a
+// container is still using it, which causes the rebuild to fail. See
+// "Provenance attestations" in `README.md` for more details.
+//
+// We use an environment variable instead of `--provenance=false` because it's
+// ignored by versions of Docker that don't support attestations, whereas the
+// flag causes an error.
+fn build_envs() -> Vec<(&'static str, &'static str)> {
+    if env::var_os(NO_ATTESTATIONS_VAR_NAME).is_some() {
+        return vec![];
+    }
+
+    vec![(NO_ATTESTATIONS_VAR_NAME, "1")]
+}
+
+const NO_ATTESTATIONS_VAR_NAME: &str = "BUILDX_NO_DEFAULT_ATTESTATIONS";
 
 fn strs_to_os_strings(strs: &[&str]) -> Vec<OsString> {
     strs
@@ -164,10 +188,11 @@ pub fn rebuild(
                     .map(OsStr::new)
                     .collect();
 
-            let build_result = logging_process::run(
+            let build_result = logging_process::run_with_envs(
                 logger,
                 OsStr::new("docker"),
                 &build_args,
+                &build_envs(),
                 stdin,
             )?;
 
