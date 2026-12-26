@@ -8,22 +8,6 @@ project: dock
 default_shell_env: build
 
 environments:
-  cross:
-    workdir: /app
-
-    cache_volumes:
-      cargo: /cargo
-
-    env:
-      CARGO_HOME: /cargo
-
-    # We run the `cross` build environment as `root` instead of mounting the
-    # local user because the latter causes permission errors. TODO Investigate
-    # running the `cross` build environment as non-`root`.
-    mount_local:
-    - docker
-    - project_dir
-
   build:
     shell: /bin/bash
     workdir: /app
