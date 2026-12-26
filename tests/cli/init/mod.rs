@@ -159,8 +159,7 @@ fn assert_test_cmd(root_test_dir: &str, args: &[&str]) {
 
 // TODO Mostly duplicated from `crate::cli::run_in::success::run_test_cmd`.
 fn run_test_cmd(root_test_dir: &str, args: &[&str]) -> Assert {
-    let mut cmd = AssertCommand::cargo_bin(env!("CARGO_PKG_NAME"))
-        .expect("couldn't create command for package binary");
+    let mut cmd = AssertCommand::new(test_setup::TEST_BIN);
     cmd.args(args);
     cmd.current_dir(root_test_dir);
     cmd.env_clear();
