@@ -58,8 +58,7 @@ fn run_in_creates_image_if_none() {
 }
 
 pub fn run_test_cmd(root_test_dir: &str, args: &[&str]) -> Assert {
-    let mut cmd = AssertCommand::cargo_bin(env!("CARGO_PKG_NAME"))
-        .expect("couldn't create command for package binary");
+    let mut cmd = AssertCommand::new(test_setup::TEST_BIN);
     cmd.args(vec!["run-in"]);
     cmd.args(args);
     cmd.current_dir(root_test_dir);
@@ -286,8 +285,7 @@ pub fn run_test_cmd_from_subdir(
     subdir: &Path,
     args: &[&str],
 ) -> Assert {
-    let mut cmd = AssertCommand::cargo_bin(env!("CARGO_PKG_NAME"))
-        .expect("couldn't create command for package binary");
+    let mut cmd = AssertCommand::new(test_setup::TEST_BIN);
     cmd.args(vec!["run-in"]);
     cmd.args(args);
 

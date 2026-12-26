@@ -8,15 +8,13 @@ use std::panic;
 use std::path::Path;
 use std::path::PathBuf;
 
-use crate::assert_cmd::cargo;
-
 pub const IMAGE_NAME_ROOT: &str = env!("TEST_IMG_NAMESPACE");
 pub const TEST_BASE_IMG: &str = env!("TEST_BASE_IMG");
 const TEST_DIR: &str = env!("TEST_DIR");
 const TEST_ORG: &str = env!("TEST_ORG");
 const TEST_PROJ: &str = env!("TEST_PROJ");
 
-pub const TEST_PKG: &str = env!("CARGO_PKG_NAME");
+pub const TEST_BIN: &str = env!("CARGO_BIN_EXE_dock");
 
 pub fn assert_apply_with_empty_dock_yaml(defn: &Definition) -> References {
     assert_apply_with_dock_yaml("{}", defn)
@@ -188,5 +186,5 @@ pub fn assert_write_fs_state(root_dir: &str, fs_state: &HashMap<&str, &str>) {
 }
 
 pub fn test_bin() -> PathBuf {
-    cargo::cargo_bin(TEST_PKG)
+    PathBuf::from(TEST_BIN)
 }

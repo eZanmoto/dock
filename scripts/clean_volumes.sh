@@ -4,7 +4,8 @@
 # Use of this source code is governed by an MIT
 # licence that can be found in the LICENCE file.
 
-# `$0 <prefix>` removes all Docker volumes whose name starts with `prefix`.
+# `$0 <prefix>` removes all Docker volumes whose name starts with `prefix`,
+# and removes any containers that use them.
 
 set -o errexit
 
@@ -24,5 +25,20 @@ vols=$(
 )
 
 if [ ! -z "$vols" ] ; then
+    for vol in $vols ; do
+        cont_ids="$(
+            docker ps \
+                --all \
+                --filter=volume="$vol" \
+                --quiet
+        )"
+
+        if [ ! -z "$cont_ids" ] ; then
+            docker rm \
+                --force \
+                $cont_ids
+        fi
+    done
+
     docker volume rm $vols
 fi

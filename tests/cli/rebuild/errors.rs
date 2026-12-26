@@ -32,8 +32,7 @@ fn new_test_cmd(
     root_test_dir: String,
     image_tagged_name: &str,
 ) -> AssertCommand {
-    let mut cmd = AssertCommand::cargo_bin(env!("CARGO_PKG_NAME"))
-        .expect("couldn't create command for package binary");
+    let mut cmd = AssertCommand::new(test_setup::TEST_BIN);
     cmd.args(vec!["rebuild", image_tagged_name, "."]);
     cmd.current_dir(root_test_dir);
     cmd.env_clear();

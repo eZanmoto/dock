@@ -40,8 +40,9 @@ fn run_in_with_build_failure() {
 
     // NOTE This error message depends on the specific message returned by the
     // Docker client. This message is correct when using
-    // `Docker Engine - Community` version `23.0.3` as the Docker client.
-    let exp = "ERROR: executor failed running \\[/bin/sh -c exit 2\\]";
+    // `Docker Engine - Community` version `29.10.2` as the Docker client.
+    let exp =
+        "process \"/bin/sh -c exit 2\" did not complete successfully";
     let cmd_result =
         cmd_result
             // (A)
@@ -135,13 +136,13 @@ fn build_with_file_outside_context_directory() {
 
     // NOTE This error message depends on the specific message returned by the
     // Docker client. This message is correct when using
-    // `Docker Engine - Community` version `23.0.3` as the Docker client.
+    // `Docker Engine - Community` version `29.10.2` as the Docker client.
     cmd_result
         // (A)
         .code(1)
         // (B)
         .stderr(success::predicate_match(
-            "ERROR: \"/test.txt\" not found: not found",
+            "ERROR: .*\"/test.txt\": not found",
         ));
     // (C)
     docker::assert_image_doesnt_exist(&test.image_tagged_name);
