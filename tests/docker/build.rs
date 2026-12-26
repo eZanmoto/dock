@@ -23,7 +23,15 @@ impl DockerBuild {
     pub fn parse_from_stderr(lines: &mut LineMatcher)
         -> Result<Option<DockerBuild>, AssertError>
     {
-        let img_id;
+        let img_id_re =
+            Regex::new(r"#[0-9]+ writing image sha256:([a-z0-9]+)")
+                .expect("couldn't construct image ID matcher");
+
+        let tagged_name_re =
+            Regex::new(r"#[0-9]+ naming to docker.io/([^ ]+)")
+                .expect("couldn't construct image name matcher");
+
+        let mut img_id = None;
         loop {
             let line =
                 if let Some(line) = lines.peek() {
@@ -34,57 +42,24 @@ impl DockerBuild {
 
             // The following marker indicates that a command run in a layer
             // returned non-zero and so the overall build failed.
-            let re = Regex::new(r"^------$")
-                .expect("couldn't construct error marker matcher");
-
-            if re.is_match(line) {
+            if *line == "------" {
                 return Ok(None);
             }
 
-            let re = Regex::new(r"#[0-9]+ writing image sha256:([a-z0-9]+)")
-                .expect("couldn't construct image ID matcher");
+            if let Some(cap) = img_id_re.captures(line) {
+                img_id = Some(cap[1].to_string());
+            }
 
-            if let Some(cap) = re.captures(line) {
-                img_id =
-                    cap
-                        .get(1)
-                        .expect("couldn't get capture group")
-                        .as_str()
-                        .to_string();
+            if let Some(cap) = tagged_name_re.captures(line) {
+                let tagged_name = cap[1].to_string();
+                let img_id = img_id
+                    .expect("image was named before its ID was output");
 
-                break;
+                return Ok(Some(DockerBuild{tagged_name, img_id}));
             }
 
             lines.next_line();
         }
-
-        let tagged_name;
-        loop {
-            let line =
-                if let Some(line) = lines.peek() {
-                    line
-                } else {
-                    return Err(AssertError::UnexpectedEof);
-                };
-
-            let re = Regex::new(r"#[0-9]+ naming to docker.io/([^ ]+)")
-                .expect("couldn't construct image name matcher");
-
-            if let Some(cap) = re.captures(line) {
-                tagged_name =
-                    cap
-                        .get(1)
-                        .expect("couldn't get capture group")
-                        .as_str()
-                        .to_string();
-
-                break;
-            }
-
-            lines.next_line();
-        }
-
-        Ok(Some(DockerBuild{tagged_name, img_id}))
     }
 
     pub fn tagged_name(&self) -> &str {
