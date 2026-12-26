@@ -124,20 +124,9 @@ used for repeated rebuilds of Docker images, without leaving unused images and
 containers behind. As such, the default behaviour of `dock rebuild` is to always
 remove intermediate containers regardless of the build result.
 
-#### Provenance attestations
-
-By default, recent versions of Docker attach a "provenance attestation" to each
-image, which records details of how and when the image was built. With Docker's
-containerd image store this gives an image a new ID each time that it's built,
-even if nothing has changed. This would mean that Dock couldn't clean up after a
-rebuild if a container was still using the image, such as when `dock run-in` is
-run while `dock shell` is active in the same environment.
-
-As such, `dock` sets `BUILDX_NO_DEFAULT_ATTESTATIONS=1` when building images,
-unless this variable is already set. Attestations can still be enabled for images
-that will be published:
-
-    dock rebuild ezanmoto/dock.build:v123 -- --provenance=true .
+Images are built without provenance attestations by default; see
+[`docs/provenance_attestations.md`](docs/provenance_attestations.md) for more
+details.
 
 ### `dock run-in`
 
