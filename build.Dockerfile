@@ -1,24 +1,22 @@
-# Copyright 2021-2024 Sean Kelleher. All rights reserved.
+# Copyright 2021-2026 Sean Kelleher. All rights reserved.
 # Use of this source code is governed by an MIT
 # licence that can be found in the LICENCE file.
 
-FROM rust:1.83.0-bullseye
+FROM docker:29.10.2-cli AS docker
 
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+FROM rust:1.83.0-bullseye
 
 RUN \
     rustup component add \
             clippy
 
-RUN \
-    curl \
-            --fail \
-            --show-error \
-            --silent \
-            --location \
-            https://get.docker.com \
-        | VERSION=23.0.3 \
-            sh
+# We copy `docker` to `/usr/bin` because the integration tests clear `PATH`, and
+# so can only find programs that are in the default search path.
+COPY --from=docker /usr/local/bin/docker /usr/bin/docker
+COPY \
+    --from=docker \
+    /usr/local/libexec/docker/cli-plugins/docker-buildx \
+    /usr/local/libexec/docker/cli-plugins/docker-buildx
 
 # We create the `/.docker` directory manually because it's used by the latest
 # version of `docker`, and we make it writeable by everyone so that mounted
