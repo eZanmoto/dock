@@ -26,11 +26,25 @@ pub enum CmdLoggerMsg<'a> {
     Exit,
 }
 
-#[tokio::main(flavor = "current_thread")]
-pub async fn run(
+pub fn run(
     logger: &mut dyn CommandLogger,
     prog: &OsStr,
     args: &[&OsStr],
+    stdin: Stdio,
+)
+    -> Result<ExitStatus, RunError>
+{
+    run_with_envs(logger, prog, args, &[], stdin)
+}
+
+// `run_with_envs` is the same as `run`, but adds `envs` to the environment
+// variables that `prog` inherits from the current process.
+#[tokio::main(flavor = "current_thread")]
+pub async fn run_with_envs(
+    logger: &mut dyn CommandLogger,
+    prog: &OsStr,
+    args: &[&OsStr],
+    envs: &[(&str, &str)],
     stdin: Stdio,
 )
     -> Result<ExitStatus, RunError>
@@ -43,6 +57,7 @@ pub async fn run(
 
     cmd
         .args(args)
+        .envs(envs.iter().copied())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .stdin(stdin);

@@ -37,7 +37,7 @@ pub fn rebuild_with_streaming_output(
         cache_img,
         strs_to_os_strings(args),
         |build_args| {
-            let build_result = docker::stream_run(build_args)?;
+            let build_result = docker::stream_run(build_args, &[])?;
 
             Ok((build_result, build_result.success()))
         },
