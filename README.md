@@ -377,29 +377,33 @@ Development
 
 ### Build environment
 
-The build environment for the project is defined in `build.Dockerfile`. The
-build environment can be replicated locally by following the setup defined in
-the Dockerfile, or Docker can be used to mount the local directory in the build
+The project can be developed locally using [`rustup`](https://rustup.rs/), which
+will automatically install the version of Rust that's defined in
+`rust-toolchain.toml`. Running the checks also requires Docker,
+[`just`](https://just.systems/) and Python 3.
+
+Alternatively, `build.Dockerfile` defines a build environment that contains
+these dependencies. Docker can be used to mount the local directory in this
 environment by running the following:
 
     bash scripts/with_build_env.sh bash
 
+Any of the commands in the following sections can be run in this environment by
+prefixing them with `bash scripts/with_build_env.sh`.
+
 ### Building
+
+    cargo build --locked
 
 The default value for `DOCK_DEFAULT_TEMPLATES_SOURCE`, which is needed to build
 the project, is defined in `.cargo/config.toml`.
 
-The project can be built locally using `cargo build --locked`, or can be built
-using Docker by running the following:
-
-    bash scripts/with_build_env.sh cargo build --locked
-
 ### Testing
 
-The project can be tested locally using `just check`, or the tests can be run
-using Docker by running the following:
+    just check
 
-    bash scripts/with_build_env.sh just check
+The tests should be run as a non-`root` user that has access to Docker, because
+some tests verify behaviour that differs for `root`.
 
 A subset of integration tests can be run by passing name patterns to `just`:
 
