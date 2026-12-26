@@ -18,19 +18,25 @@ impl DockerBuild {
     // was unsuccessful.
     //
     // NOTE This parse depends on the specific STDERR returned by the Docker
-    // client. This parse able to handle `Docker Engine - Community` version
-    // `23.0.3` of the Docker client.
+    // client. This parse is able to handle the output of `Docker Engine -
+    // Community` version `29.10.2`, using either the containerd image store
+    // ("exporting manifest") or the legacy image store ("writing image").
     pub fn parse_from_stderr(lines: &mut LineMatcher)
         -> Result<Option<DockerBuild>, AssertError>
     {
-        let img_id_re =
-            Regex::new(r"#[0-9]+ writing image sha256:([a-z0-9]+)")
-                .expect("couldn't construct image ID matcher");
+        let img_id_re = Regex::new(concat!(
+            r"#[0-9]+ (?:writing image|exporting manifest(?: list)?)",
+            r" sha256:([a-z0-9]+)",
+        ))
+            .expect("couldn't construct image ID matcher");
 
         let tagged_name_re =
             Regex::new(r"#[0-9]+ naming to docker.io/([^ ]+)")
                 .expect("couldn't construct image name matcher");
 
+        // If a manifest list is exported then it's exported after the
+        // manifests that it contains, and its ID is the ID of the image, so we
+        // use the last ID that's found before the image is named.
         let mut img_id = None;
         loop {
             let line =
