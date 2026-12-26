@@ -4,7 +4,9 @@
 
 FROM docker:29.10.2-cli AS docker
 
-FROM rust:1.83.0-bullseye
+# The version of Rust used here should match the one in `rust-toolchain.toml`,
+# so that `rustup` doesn't need to download another toolchain.
+FROM rust:1.100.1-trixie
 
 RUN \
     rustup component add \
