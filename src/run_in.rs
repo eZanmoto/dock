@@ -43,6 +43,7 @@ use crate::logging_process::CommandLogger;
 use crate::logging_process::RunError as LoggingProcessRunError;
 use crate::option::OptionResultExt;
 use crate::rebuild;
+use crate::rebuild::BuildOpts;
 use crate::rebuild::DockerContext;
 use crate::rebuild::RebuildError;
 use crate::spinner;
@@ -108,7 +109,7 @@ pub fn run_in(
     logger: &mut dyn CommandLogger,
     dock_file_name: &str,
     maybe_env_name: Option<&str>,
-    rebuild: &Rebuild,
+    rebuild_opts: &Rebuild,
     args: &Args,
     // TODO Remove the `shell` parameter to decouple this function from the
     // `shell` subcommand.
@@ -125,9 +126,9 @@ pub fn run_in(
 
     let img_name = image_name(&conf.organisation, &conf.project, env_name);
     let target_img = img_name.clone() + ":latest";
-    let cache_img = img_name + ":" + &rebuild.cache_tag;
+    let cache_img = img_name + ":" + &rebuild_opts.cache_tag;
 
-    if let RebuildAction::Run = rebuild.action {
+    if let RebuildAction::Run = rebuild_opts.action {
         let env_context =
             env.context
                 .as_ref()
@@ -149,7 +150,7 @@ pub fn run_in(
             env_context.as_ref(),
             &target_img,
             &cache_img,
-            &build_args,
+            &BuildOpts{args: &build_args, envs: rebuild_opts.envs},
         );
 
         if show_rebuild_spinner {
@@ -221,9 +222,10 @@ pub struct Args<'a> {
     pub command: &'a [&'a str],
 }
 
-pub struct Rebuild {
+pub struct Rebuild<'a> {
     pub action: RebuildAction,
     pub cache_tag: String,
+    pub envs: &'a [(&'a str, &'a str)],
 }
 
 pub enum RebuildAction {
@@ -384,7 +386,7 @@ fn rebuild_for_run_in(
     maybe_context_sub_path: Option<&RelPath>,
     img: &str,
     cache_img: &str,
-    args: &[&str],
+    opts: &BuildOpts,
 )
     -> Result<(), RebuildForRunInError>
 {
@@ -402,7 +404,7 @@ fn rebuild_for_run_in(
     )
         .context(NewDockerRebuildInputFailed)?;
 
-    let status = rebuild::rebuild(logger, img, cache_img, docker_context, args)
+    let status = rebuild::rebuild(logger, img, cache_img, docker_context, opts)
         .context(RebuildFailed{img: img.to_string()})?;
 
     if !status.success() {

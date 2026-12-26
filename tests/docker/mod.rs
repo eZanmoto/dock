@@ -41,6 +41,37 @@ fn containers_for_image(tagged_name: &str) -> Vec<String> {
     )
 }
 
+// `assert_run_detached` runs `cmd_args` in a new background container created
+// from the `image_tagged_name` image, and returns the ID of the container. The
+// container is removed when it stops.
+pub fn assert_run_detached(image_tagged_name: &str, cmd_args: &[&str])
+    -> String
+{
+    let args =
+        [&["run", "--detach", "--rm", image_tagged_name], cmd_args].concat();
+
+    assert_run::assert_run_stdout("docker", &args)
+        .trim_end()
+        .to_owned()
+}
+
+pub fn assert_container_is_running(id: &str) {
+    let ids = assert_run::assert_run_stdout_lines(
+        "docker",
+        &["ps", "--quiet", "--no-trunc"],
+    );
+    assert!(ids.contains(&id.to_owned()), "container '{id}' isn't running");
+}
+
+pub fn assert_get_image_id(image_tagged_name: &str) -> String {
+    assert_run::assert_run_stdout(
+        "docker",
+        &["image", "inspect", "--format={{.Id}}", image_tagged_name],
+    )
+        .trim_end()
+        .to_owned()
+}
+
 pub fn assert_remove_image(image_tagged_name: &str) {
     let mut cmd = Command::new("docker");
     cmd.args(vec!["rmi", image_tagged_name]);
