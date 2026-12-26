@@ -39,6 +39,7 @@ use cmd_loggers::TimingPrefixingCmdLogger;
 use init::FileAction;
 use init::FileActionLogger;
 use init::InitError;
+use rebuild::BuildOpts;
 use run_in::Args;
 use run_in::CmdLoggers;
 use run_in::Rebuild;
@@ -198,10 +199,17 @@ fn main() {
             ])
             .get_matches();
 
-    handle_arg_matches(&args, dock_file_name);
+    let no_attestations = env::var_os(rebuild::NO_ATTESTATIONS_VAR_NAME);
+    let build_envs = rebuild::new_build_envs(no_attestations.as_deref());
+
+    handle_arg_matches(&args, dock_file_name, &build_envs);
 }
 
-fn handle_arg_matches(args: &ArgMatches, dock_file_name: &str) {
+fn handle_arg_matches(
+    args: &ArgMatches,
+    dock_file_name: &str,
+    build_envs: &[(&str, &str)],
+) {
     match args.subcommand() {
         Some(("rebuild", sub_args)) => {
             let docker_args =
@@ -213,16 +221,17 @@ fn handle_arg_matches(args: &ArgMatches, dock_file_name: &str) {
             let exit_code = rebuild(
                 sub_args.value_of(TAGGED_IMG_FLAG).unwrap(),
                 sub_args.value_of(CACHE_TAG_FLAG).unwrap(),
-                &docker_args,
+                &BuildOpts{args: &docker_args, envs: build_envs},
             );
             process::exit(exit_code);
         },
         Some(("run-in", sub_args)) => {
-            let exit_code = run_in(dock_file_name, sub_args);
+            let exit_code = run_in(dock_file_name, sub_args, build_envs);
             process::exit(exit_code);
         },
         Some(("shell", sub_args)) => {
-            let exit_code = shell(dock_file_name, Some(sub_args));
+            let exit_code =
+                shell(dock_file_name, Some(sub_args), build_envs);
             process::exit(exit_code);
         },
         Some(("init", sub_args)) => {
@@ -241,15 +250,15 @@ fn handle_arg_matches(args: &ArgMatches, dock_file_name: &str) {
             );
         },
         _ => {
-            let exit_code = shell(dock_file_name, None);
+            let exit_code = shell(dock_file_name, None, build_envs);
             process::exit(exit_code);
         },
     }
 }
 
-fn rebuild(target_img: &str, cache_tag: &str, docker_args: &[&str]) -> i32 {
-    if let Some(i) = index_of_first_unsupported_flag(docker_args) {
-        eprintln!("unsupported argument: `{}`", docker_args[i]);
+fn rebuild(target_img: &str, cache_tag: &str, opts: &BuildOpts) -> i32 {
+    if let Some(i) = index_of_first_unsupported_flag(opts.args) {
+        eprintln!("unsupported argument: `{}`", opts.args[i]);
         return 1;
     }
 
@@ -271,7 +280,7 @@ fn rebuild(target_img: &str, cache_tag: &str, docker_args: &[&str]) -> i32 {
     let rebuild_result = rebuild::rebuild_with_streaming_output(
         target_img,
         &cache_img,
-        docker_args,
+        opts,
     );
     match rebuild_result {
         Ok(exit_status) => {
@@ -319,7 +328,11 @@ fn index_of_first_unsupported_flag(args: &[&str]) -> Option<usize> {
     None
 }
 
-fn run_in(dock_file_name: &str, arg_matches: &ArgMatches) -> i32 {
+fn run_in(
+    dock_file_name: &str,
+    arg_matches: &ArgMatches,
+    build_envs: &[(&str, &str)],
+) -> i32 {
     let cmd_args =
         match arg_matches.values_of(COMMAND_ARGS_FLAG) {
             Some(vs) => vs.collect(),
@@ -335,7 +348,14 @@ fn run_in(dock_file_name: &str, arg_matches: &ArgMatches) -> i32 {
 
     let args = &Args{docker: &docker_args, command: &cmd_args};
 
-    handle_run_in(dock_file_name, Some(arg_matches), args, None, cache_tag)
+    handle_run_in(
+        dock_file_name,
+        Some(arg_matches),
+        args,
+        None,
+        cache_tag,
+        build_envs,
+    )
 }
 
 fn handle_run_in(
@@ -344,6 +364,7 @@ fn handle_run_in(
     args: &Args,
     shell: Option<PathBuf>,
     cache_tag: &str,
+    build_envs: &[(&str, &str)],
 ) -> i32 {
     let mut debug = false;
     let mut env_name = None;
@@ -396,7 +417,11 @@ fn handle_run_in(
         &mut logger,
         dock_file_name,
         env_name,
-        &Rebuild{action: rebuild_action, cache_tag: cache_tag.to_string()},
+        &Rebuild{
+            action: rebuild_action,
+            cache_tag: cache_tag.to_string(),
+            envs: build_envs,
+        },
         args,
         shell,
         show_rebuild_spinner,
@@ -457,7 +482,11 @@ fn write_streams(
     }
 }
 
-fn shell(dock_file_name: &str, args: Option<&ArgMatches>) -> i32 {
+fn shell(
+    dock_file_name: &str,
+    args: Option<&ArgMatches>,
+    build_envs: &[(&str, &str)],
+) -> i32 {
     handle_run_in(
         dock_file_name,
         args,
@@ -468,6 +497,7 @@ fn shell(dock_file_name: &str, args: Option<&ArgMatches>) -> i32 {
         },
         Some(Path::new("/bin/sh").to_path_buf()),
         DEFAULT_CACHE_TAG,
+        build_envs,
     )
 }
 

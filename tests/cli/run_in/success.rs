@@ -78,6 +78,52 @@ const DOCK_HOSTPATHS_VAR_NAME: &str = "DOCK_HOSTPATHS";
 
 #[test]
 // Given (1) the dock file defines an empty environment called `<env>`
+//     AND (2) a container is running in `<env>`
+//     AND (3) nothing has changed since the container was started
+// When `run-in <env> echo hi` is run
+// Then (A) the command returns an exit code of 0
+//     AND (B) the command STDERR is empty
+//     AND (C) the command STDOUT contains 'hi'
+//     AND (D) the target image hasn't been replaced
+//     AND (E) the original container is still running
+fn run_in_unchanged_env_while_container_is_running() {
+    let test_name = "run_in_unchanged_env_while_container_is_running";
+    // (1)
+    let test = test_setup::assert_apply_with_empty_dock_yaml(&Definition{
+        name: test_name,
+        dockerfile_steps: "",
+        fs: &hashmap!{},
+    });
+    run_test_cmd(&test.dir, &[test_name, "true"]).code(0);
+    defer!{
+        docker::assert_kill_image_container(&test.image_tagged_name);
+    };
+    // (2)
+    let container_id = docker::assert_run_detached(
+        &test.image_tagged_name,
+        &["sleep", "60"],
+    );
+    // (3)
+    let old_image_id = docker::assert_get_image_id(&test.image_tagged_name);
+
+    let cmd_result = run_test_cmd(&test.dir, &[test_name, "echo", "hi"]);
+
+    cmd_result
+        // (A)
+        .code(0)
+        // (B)
+        .stderr("")
+        // (C)
+        .stdout("hi\n");
+    // (D)
+    let new_image_id = docker::assert_get_image_id(&test.image_tagged_name);
+    assert_eq!(new_image_id, old_image_id);
+    // (E)
+    docker::assert_container_is_running(&container_id);
+}
+
+#[test]
+// Given (1) the dock file defines an empty environment called `<env>`
 //     AND (2) `<env>`'s Dockerfile creates a test file
 //     AND (3) the target image defined by `<env>` doesn't exist
 // When `run-in <env> cat test.txt` is run

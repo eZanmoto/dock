@@ -124,6 +124,10 @@ used for repeated rebuilds of Docker images, without leaving unused images and
 containers behind. As such, the default behaviour of `dock rebuild` is to always
 remove intermediate containers regardless of the build result.
 
+Images are built without provenance attestations by default; see
+[`docs/provenance_attestations.md`](docs/provenance_attestations.md) for more
+details.
+
 ### `dock run-in`
 
 `dock run-in` runs a shell command in a Docker "environment". For example,

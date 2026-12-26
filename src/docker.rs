@@ -43,7 +43,9 @@ pub enum AssertRunError {
 // `stream_run` runs a `docker` subcommand but passes the file descriptors
 // for the standard streams of the current process to the child, so all input
 // and output will be passed as if the subcommand was the current process.
-pub fn stream_run<I, S>(args: I) -> Result<ExitStatus, StreamRunError>
+// `envs` are added to the environment variables that the child inherits.
+pub fn stream_run<I, S>(args: I, envs: &[(&str, &str)])
+    -> Result<ExitStatus, StreamRunError>
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -53,6 +55,7 @@ where
     let mut child =
         Command::new("docker")
             .args(args)
+            .envs(envs.iter().copied())
             .spawn()
             .context(SpawnFailed)?;
 

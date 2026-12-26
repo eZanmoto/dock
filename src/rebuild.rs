@@ -28,20 +28,47 @@ use crate::logging_process::RunError;
 pub fn rebuild_with_streaming_output(
     target_img: &str,
     cache_img: &str,
-    args: &[&str],
+    opts: &BuildOpts,
 )
     -> Result<ExitStatus, RebuildError<ExitStatus, StreamRunError>>
 {
     rebuild_img(
         target_img,
         cache_img,
-        strs_to_os_strings(args),
+        strs_to_os_strings(opts.args),
         |build_args| {
-            let build_result = docker::stream_run(build_args)?;
+            let build_result = docker::stream_run(build_args, opts.envs)?;
 
             Ok((build_result, build_result.success()))
         },
     )
+}
+
+// `new_build_envs` returns the environment variables that should be added when
+// running `docker build`. `no_attestations` is the value of the
+// `NO_ATTESTATIONS_VAR_NAME` environment variable for the current process.
+//
+// By default, BuildKit attaches a provenance attestation to each image, which
+// can prevent the old image from being removed after an unchanged rebuild. See
+// `docs/provenance_attestations.md` for more details.
+pub fn new_build_envs(no_attestations: Option<&OsStr>)
+    -> Vec<(&'static str, &'static str)>
+{
+    if no_attestations.is_some() {
+        return vec![];
+    }
+
+    vec![(NO_ATTESTATIONS_VAR_NAME, "1")]
+}
+
+pub const NO_ATTESTATIONS_VAR_NAME: &str = "BUILDX_NO_DEFAULT_ATTESTATIONS";
+
+// `BuildOpts` contains the options to use when running `docker build`.
+pub struct BuildOpts<'a> {
+    pub args: &'a [&'a str],
+    // `envs` are added to the environment variables that are inherited from
+    // the current process.
+    pub envs: &'a [(&'a str, &'a str)],
 }
 
 fn strs_to_os_strings(strs: &[&str]) -> Vec<OsString> {
@@ -131,7 +158,7 @@ pub fn rebuild(
     target_img: &str,
     cache_img: &str,
     context: DockerContext,
-    extra_args: &[&str],
+    opts: &BuildOpts,
 )
     -> Result<ExitStatus, RebuildError<ExitStatus, RunError>>
 {
@@ -151,7 +178,7 @@ pub fn rebuild(
         },
     }
 
-    args.extend(strs_to_os_strings(extra_args));
+    args.extend(strs_to_os_strings(opts.args));
 
     rebuild_img(
         target_img,
@@ -164,10 +191,11 @@ pub fn rebuild(
                     .map(OsStr::new)
                     .collect();
 
-            let build_result = logging_process::run(
+            let build_result = logging_process::run_with_envs(
                 logger,
                 OsStr::new("docker"),
                 &build_args,
+                opts.envs,
                 stdin,
             )?;
 
