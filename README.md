@@ -62,9 +62,9 @@ The simplest way to install Dock at present is to build a release version of
 this project using the steps outlined in the "Release" section, and then add it
 to your `PATH`:
 
-    ARCH='x86_64-unknown-linux-musl'
-    bash scripts/build_release.sh "$ARCH"
-    sudo install target/"$ARCH"/release/dock /usr/local/bin
+    TARGET='x86_64-unknown-linux-musl'
+    just build_release "$TARGET"
+    sudo install target/"$TARGET"/release/dock /usr/local/bin
 
 Usage
 -----
@@ -409,10 +409,10 @@ The commands above will run all integration tests whose name contains "add".
 
 ### Release
 
-Release binaries are built using `build_release.sh` with a [`cross`
-target](https://github.com/rust-embedded/cross#supported-targets):
+Static release binaries can be built for `x86_64-unknown-linux-musl` (the
+default) and `aarch64-unknown-linux-musl`:
 
-    bash scripts/build_release.sh x86_64-unknown-linux-musl
+    just build_release
+    just build_release aarch64-unknown-linux-musl
 
-Note that the generated file is currently owned by `root`, so permissions will
-need to be changed to make it accessible by other users.
+The resulting binary is output to `target/<target>/release/dock`.
