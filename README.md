@@ -62,9 +62,9 @@ The simplest way to install Dock at present is to build a release version of
 this project using the steps outlined in the "Release" section, and then add it
 to your `PATH`:
 
-    ARCH='x86_64-unknown-linux-musl'
-    bash scripts/build_release.sh "$ARCH"
-    sudo install target/"$ARCH"/release/dock /usr/local/bin
+    TARGET='x86_64-unknown-linux-musl'
+    just build_release "$TARGET"
+    sudo install target/"$TARGET"/release/dock /usr/local/bin
 
 Usage
 -----
@@ -366,29 +366,33 @@ Development
 
 ### Build environment
 
-The build environment for the project is defined in `build.Dockerfile`. The
-build environment can be replicated locally by following the setup defined in
-the Dockerfile, or Docker can be used to mount the local directory in the build
+The project can be developed locally using [`rustup`](https://rustup.rs/), which
+will automatically install the version of Rust that's defined in
+`rust-toolchain.toml`. Running the checks also requires Docker,
+[`just`](https://just.systems/) and Python 3.
+
+Alternatively, `build.Dockerfile` defines a build environment that contains
+these dependencies. Docker can be used to mount the local directory in this
 environment by running the following:
 
     bash scripts/with_build_env.sh bash
 
+Any of the commands in the following sections can be run in this environment by
+prefixing them with `bash scripts/with_build_env.sh`.
+
 ### Building
+
+    cargo build --locked
 
 The default value for `DOCK_DEFAULT_TEMPLATES_SOURCE`, which is needed to build
 the project, is defined in `.cargo/config.toml`.
 
-The project can be built locally using `cargo build --locked`, or can be built
-using Docker by running the following:
-
-    bash scripts/with_build_env.sh cargo build --locked
-
 ### Testing
 
-The project can be tested locally using `just check`, or the tests can be run
-using Docker by running the following:
+    just check
 
-    bash scripts/with_build_env.sh just check
+The tests should be run as a non-`root` user that has access to Docker, because
+some tests verify behaviour that differs for `root`.
 
 A subset of integration tests can be run by passing name patterns to `just`:
 
@@ -398,10 +402,10 @@ The commands above will run all integration tests whose name contains "add".
 
 ### Release
 
-Release binaries are built using `build_release.sh` with a [`cross`
-target](https://github.com/rust-embedded/cross#supported-targets):
+Static release binaries can be built for `x86_64-unknown-linux-musl` (the
+default) and `aarch64-unknown-linux-musl`:
 
-    bash scripts/build_release.sh x86_64-unknown-linux-musl
+    just build_release
+    just build_release aarch64-unknown-linux-musl
 
-Note that the generated file is currently owned by `root`, so permissions will
-need to be changed to make it accessible by other users.
+The resulting binary is output to `target/<target>/release/dock`.

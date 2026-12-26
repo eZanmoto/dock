@@ -6,3 +6,13 @@
 # environment variables.
 [env]
 DOCK_DEFAULT_TEMPLATES_SOURCE = "git:https://github.com/ezanmoto/dock_init_templates.git:0.1:./templates"
+
+# We use the linker that's distributed with Rust for `musl` targets so that
+# static binaries can be cross-compiled without needing to install a C
+# toolchain for the target.
+
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"

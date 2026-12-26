@@ -23,7 +23,10 @@ RUN \
 
 RUN \
     rustup component add \
-            clippy
+            clippy \
+        && rustup target add \
+            aarch64-unknown-linux-musl \
+            x86_64-unknown-linux-musl
 
 # We copy `docker` to `/usr/bin` because the integration tests clear `PATH`, and
 # so can only find programs that are in the default search path.
