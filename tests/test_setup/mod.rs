@@ -164,7 +164,7 @@ pub fn assert_create_dir(dir: String, name: &str) -> String {
 
 pub fn assert_write_fs_state(root_dir: &str, fs_state: &HashMap<&str, &str>) {
     for (fname, fconts) in fs_state {
-        let raw_test_file = &format!("{}/{}", &root_dir, fname);
+        let raw_test_file = &format!("{root_dir}/{fname}");
         let test_file = Path::new(raw_test_file);
 
         if let Some(dir) = test_file.parent() {

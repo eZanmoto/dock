@@ -37,7 +37,7 @@ impl CommandLogger for CapturingCmdLogger {
             },
             _ => {
             },
-        };
+        }
     }
 }
 

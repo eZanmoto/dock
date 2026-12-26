@@ -303,7 +303,7 @@ fn init_with_dir_in_template() {
     let test_name = "init_with_dir_in_template";
     let root_test_dir = test_setup::assert_create_root_dir(test_name);
     let test_source_dir =
-        test_setup::assert_create_dir(root_test_dir.to_string(), "templates");
+        test_setup::assert_create_dir(root_test_dir.clone(), "templates");
     // (1)
     let test_templ_dir =
         test_setup::assert_create_dir(test_source_dir.clone(), "templ");
@@ -336,7 +336,7 @@ fn init_with_dir_in_template_and_dir_exists() {
     let test_name = "init_with_dir_in_template_and_dir_exists";
     let root_test_dir = test_setup::assert_create_root_dir(test_name);
     let test_source_dir =
-        test_setup::assert_create_dir(root_test_dir.to_string(), "templates");
+        test_setup::assert_create_dir(root_test_dir.clone(), "templates");
     // (1)
     let test_templ_dir =
         test_setup::assert_create_dir(test_source_dir.clone(), "templ");

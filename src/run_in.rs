@@ -292,7 +292,7 @@ pub fn find_and_parse_dock_config(dock_file_name: &str)
     for env in conf.environments.keys() {
         let position = env.chars().position(|c| !is_env_name_char(c));
         if let Some(pos) = position {
-            let name = env.to_string();
+            let name = env.clone();
             let e = FindAndParseDockConfigError::InvalidEnvName{name, pos};
             return Err(e);
         }
