@@ -2,6 +2,9 @@
 # Use of this source code is governed by an MIT
 # licence that can be found in the LICENCE file.
 
+# This section defines aliases for other images that we copy files from,
+# otherwise we don't use multi-stage builds in order to keep Dockerfiles simple
+# (i.e. one image per Dockerfile).
 FROM docker:29.10.2-cli AS docker
 
 # The version of Rust used here should match the one in `rust-toolchain.toml`,
@@ -24,7 +27,10 @@ RUN \
 
 # We copy `docker` to `/usr/bin` because the integration tests clear `PATH`, and
 # so can only find programs that are in the default search path.
-COPY --from=docker /usr/local/bin/docker /usr/bin/docker
+COPY \
+    --from=docker \
+    /usr/local/bin/docker \
+    /usr/bin/docker
 COPY \
     --from=docker \
     /usr/local/libexec/docker/cli-plugins/docker-buildx \
