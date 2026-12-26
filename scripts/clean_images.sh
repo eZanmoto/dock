@@ -18,12 +18,10 @@ prefix="$1"
 
 tagged_images="$(
     docker images \
-        | grep "$prefix" \
-        | sed 's/ \+/ /g' \
-        | cut \
-            --delimiter=' ' \
-            --field=1-2 \
-        | sed 's/ /:/'
+            --format='{{.Repository}}:{{.Tag}}' \
+        | sed \
+            --quiet \
+            "\\|^$prefix|p"
 )"
 
 if [ ! -z "$tagged_images" ] ; then
