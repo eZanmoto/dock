@@ -375,8 +375,8 @@ environment by running the following:
 
 ### Building
 
-Note that the environment variable `DOCK_DEFAULT_TEMPLATES_SOURCE` must be set
-in order to build the project.
+The default value for `DOCK_DEFAULT_TEMPLATES_SOURCE`, which is needed to build
+the project, is defined in `.cargo/config.toml`.
 
 The project can be built locally using `cargo build --locked`, or can be built
 using Docker by running the following:

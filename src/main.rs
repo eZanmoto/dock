@@ -448,7 +448,7 @@ fn handle_run_in(
                 (e, _) => {
                     eprintln!("{e}");
                 },
-            };
+            }
 
             1
         },
@@ -456,15 +456,15 @@ fn handle_run_in(
 }
 
 fn write_streams(
-    mut stdout: &mut Stdout,
-    mut stderr: &mut StderrLock,
+    stdout: &mut Stdout,
+    stderr: &mut StderrLock,
     chunks: &[(Stream, Vec<u8>)],
 ) {
     for (stream, bs) in chunks {
         let out =
             match stream {
-                Stream::Stdout => &mut stdout as &mut dyn Write,
-                Stream::Stderr => &mut stderr as &mut dyn Write,
+                Stream::Stdout => &mut *stdout as &mut dyn Write,
+                Stream::Stderr => &mut *stderr as &mut dyn Write,
             };
 
         if let Err(e) = out.write_all(bs) {

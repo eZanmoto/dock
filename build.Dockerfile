@@ -7,7 +7,19 @@
 # (i.e. one image per Dockerfile).
 FROM docker:29.10.2-cli AS docker
 
-FROM rust:1.83.0-bullseye
+# The version of Rust used here should match the one in `rust-toolchain.toml`,
+# so that `rustup` doesn't need to download another toolchain.
+FROM rust:1.100.1-slim-trixie
+
+RUN \
+    apt-get update \
+        && apt-get install \
+            --yes \
+            --no-install-recommends \
+            git \
+            just \
+            python3 \
+        && rm -rf /var/lib/apt/lists/*
 
 RUN \
     rustup component add \
@@ -30,11 +42,3 @@ COPY \
 RUN \
     mkdir /.docker \
         && chmod 0777 /.docker
-
-RUN \
-    cargo install \
-        --version=1.1.3 \
-        --locked \
-        just
-
-ENV DOCK_DEFAULT_TEMPLATES_SOURCE git:https://github.com/ezanmoto/dock_init_templates.git:0.1:./templates
