@@ -2,7 +2,6 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-use std::env;
 use std::error::Error;
 use std::ffi::OsStr;
 use std::ffi::OsString;
@@ -29,44 +28,48 @@ use crate::logging_process::RunError;
 pub fn rebuild_with_streaming_output(
     target_img: &str,
     cache_img: &str,
-    args: &[&str],
+    opts: &BuildOpts,
 )
     -> Result<ExitStatus, RebuildError<ExitStatus, StreamRunError>>
 {
     rebuild_img(
         target_img,
         cache_img,
-        strs_to_os_strings(args),
+        strs_to_os_strings(opts.args),
         |build_args| {
-            let build_result = docker::stream_run(build_args, &build_envs())?;
+            let build_result = docker::stream_run(build_args, opts.envs)?;
 
             Ok((build_result, build_result.success()))
         },
     )
 }
 
-// `build_envs` returns the environment variables that should be added when
-// running `docker build`.
+// `new_build_envs` returns the environment variables that should be added when
+// running `docker build`. `no_attestations` is the value of the
+// `NO_ATTESTATIONS_VAR_NAME` environment variable for the current process.
 //
 // By default, BuildKit attaches a provenance attestation to each image, which
-// includes the time of the build. With the containerd image store this gives
-// an image a new ID each time it's built, even if nothing has changed. This
-// means that the old image can't be removed after an unchanged rebuild if a
-// container is still using it, which causes the rebuild to fail. See
-// "Provenance attestations" in `README.md` for more details.
-//
-// We use an environment variable instead of `--provenance=false` because it's
-// ignored by versions of Docker that don't support attestations, whereas the
-// flag causes an error.
-fn build_envs() -> Vec<(&'static str, &'static str)> {
-    if env::var_os(NO_ATTESTATIONS_VAR_NAME).is_some() {
+// can prevent the old image from being removed after an unchanged rebuild. See
+// `docs/provenance_attestations.md` for more details.
+pub fn new_build_envs(no_attestations: Option<&OsStr>)
+    -> Vec<(&'static str, &'static str)>
+{
+    if no_attestations.is_some() {
         return vec![];
     }
 
     vec![(NO_ATTESTATIONS_VAR_NAME, "1")]
 }
 
-const NO_ATTESTATIONS_VAR_NAME: &str = "BUILDX_NO_DEFAULT_ATTESTATIONS";
+pub const NO_ATTESTATIONS_VAR_NAME: &str = "BUILDX_NO_DEFAULT_ATTESTATIONS";
+
+// `BuildOpts` contains the options to use when running `docker build`.
+pub struct BuildOpts<'a> {
+    pub args: &'a [&'a str],
+    // `envs` are added to the environment variables that are inherited from
+    // the current process.
+    pub envs: &'a [(&'a str, &'a str)],
+}
 
 fn strs_to_os_strings(strs: &[&str]) -> Vec<OsString> {
     strs
@@ -155,7 +158,7 @@ pub fn rebuild(
     target_img: &str,
     cache_img: &str,
     context: DockerContext,
-    extra_args: &[&str],
+    opts: &BuildOpts,
 )
     -> Result<ExitStatus, RebuildError<ExitStatus, RunError>>
 {
@@ -175,7 +178,7 @@ pub fn rebuild(
         },
     }
 
-    args.extend(strs_to_os_strings(extra_args));
+    args.extend(strs_to_os_strings(opts.args));
 
     rebuild_img(
         target_img,
@@ -192,7 +195,7 @@ pub fn rebuild(
                 logger,
                 OsStr::new("docker"),
                 &build_args,
-                &build_envs(),
+                opts.envs,
                 stdin,
             )?;
 
