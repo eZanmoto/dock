@@ -586,6 +586,7 @@ fn clean(dock_file_name: &str, args: &ArgMatches) -> i32 {
     let result = clean::clean(
         &mut logger,
         dock_file_name,
+        DEFAULT_CACHE_TAG,
         !args.is_present(SKIP_IMAGES_FLAG),
         !args.is_present(SKIP_VOLUMES_FLAG),
     );

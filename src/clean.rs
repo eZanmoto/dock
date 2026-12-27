@@ -19,6 +19,7 @@ use crate::run_in::FindAndParseDockConfigError;
 pub fn clean(
     logger: &mut dyn CommandLogger,
     dock_file_name: &str,
+    cache_tag: &str,
     remove_images: bool,
     remove_volumes: bool,
 )
@@ -62,19 +63,20 @@ pub fn clean(
                 &conf.project,
                 &env_name,
             );
-            let name = img_name + ":latest";
-            // TODO Handle cache image.
+            for tag in ["latest", cache_tag] {
+                let name = format!("{img_name}:{tag}");
 
-            let prog = OsStr::new("docker");
-            let raw_rmi_args = &["rmi", name.as_str()];
-            let rmi_args = run_in::new_os_strs(raw_rmi_args);
-            let _ = logging_process::run(
-                logger,
-                prog,
-                &rmi_args,
-                Stdio::null(),
-            )
-                .context(RemoveImageFailed{name})?;
+                let prog = OsStr::new("docker");
+                let raw_rmi_args = &["rmi", name.as_str()];
+                let rmi_args = run_in::new_os_strs(raw_rmi_args);
+                let _ = logging_process::run(
+                    logger,
+                    prog,
+                    &rmi_args,
+                    Stdio::null(),
+                )
+                    .context(RemoveImageFailed{name})?;
+            }
         }
     }
 

@@ -391,3 +391,36 @@ fn clean_volume_in_use() {
     // (E)
     docker::assert_volume_exists(&setup.env1_cache_vol);
 }
+
+#[test]
+// Given (1) the dock file defines an environment called `<env1>`
+//     AND (2) the image for `<env1>` exists
+//     AND (3) an old image for `<env1>` exists with the default cache tag
+// When `clean` is run
+// Then (A) the command is successful
+//     AND (B) the image for `<env1>` doesn't exist
+//     AND (C) the old image for `<env1>` doesn't exist
+fn clean_removes_cache_image() {
+    let test_name = "clean_removes_cache_image";
+    let root_test_dir = test_setup::assert_create_root_dir(test_name);
+    // (1)
+    let setup = create_templates_dir(&root_test_dir, test_name);
+    assert_noop_run(&root_test_dir, &setup.env1);
+    // (2)
+    docker::assert_image_exists(&setup.env1_img_tagged_name);
+    // (3)
+    let cache_img = setup.env1_img_tagged_name.replace(":latest", ":cached");
+    assert_run::assert_run(
+        "docker",
+        &["tag", &setup.env1_img_tagged_name, &cache_img],
+    );
+
+    let cmd_result = run_test_cmd(&root_test_dir, &["clean"]);
+
+    // (A)
+    cmd_result.code(0);
+    // (B)
+    docker::assert_image_doesnt_exist(&setup.env1_img_tagged_name);
+    // (C)
+    docker::assert_image_doesnt_exist(&cache_img);
+}
