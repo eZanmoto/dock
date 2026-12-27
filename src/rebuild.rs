@@ -49,7 +49,7 @@ pub fn rebuild_with_streaming_output(
 // `NO_ATTESTATIONS_VAR_NAME` environment variable for the current process.
 //
 // By default, BuildKit attaches a provenance attestation to each image, which
-// can prevent the old image from being removed after an unchanged rebuild. See
+// can cause an image to be replaced by an unchanged rebuild. See
 // `docs/provenance_attestations.md` for more details.
 pub fn new_build_envs(no_attestations: Option<&OsStr>)
     -> Vec<(&'static str, &'static str)>
@@ -90,6 +90,15 @@ where
     E: Error + 'static,
     V: Clone + Debug,
 {
+    // An earlier rebuild may have kept `cache_img` because a container was
+    // using it, so we try to remove it before its tag is reused, as it would
+    // otherwise be left behind without a name. This is expected to fail if the
+    // image doesn't exist or is still in use, so we ignore the exit status.
+    Command::new("docker")
+        .args(["rmi", cache_img])
+        .output()
+        .context(RemoveKeptImageFailed)?;
+
     // TODO Check the actual error, and return an error if `docker tag`
     // returned an unexpected error.
     let tag_result =
@@ -116,7 +125,7 @@ where
     // tagging succeeded.
     if tag_result.status.success() {
         if build_success {
-            docker::assert_run(["rmi", cache_img])
+            remove_old_img(cache_img)
                 .with_context(|| RemoveOldImageFailed{
                     build_result: build_result.clone(),
                 })?;
@@ -132,12 +141,28 @@ where
     Ok(build_result)
 }
 
+// `remove_old_img` removes `img`, unless a container is using it. In that case
+// `img` is kept, so that a later rebuild can remove it.
+fn remove_old_img(img: &str) -> Result<(), AssertRunError> {
+    let Err(err) = docker::assert_run(["rmi", img]) else {
+        return Ok(());
+    };
+
+    if docker::image_is_in_use(img)? {
+        return Ok(());
+    }
+
+    Err(err)
+}
+
 #[allow(clippy::enum_variant_names)]
 #[derive(Debug, Snafu)]
 pub enum RebuildError<T, E>
 where
     E: Error + 'static
 {
+    #[snafu(display("Couldn't remove a kept Docker image: {}", source))]
+    RemoveKeptImageFailed{source: IoError},
     #[snafu(display("Couldn't tag Docker image: {}", source))]
     TagFailed{source: IoError},
     #[snafu(display("Couldn't build a new Docker image: {}", source))]

@@ -63,6 +63,18 @@ pub fn assert_container_is_running(id: &str) {
     assert!(ids.contains(&id.to_owned()), "container '{id}' isn't running");
 }
 
+pub fn assert_remove_container(id: &str) {
+    assert_run::assert_run_stdout("docker", &["rm", "--force", id]);
+}
+
+pub fn image_id_exists(id: &str) -> bool {
+    assert_run::assert_run_stdout_lines(
+        "docker",
+        &["images", "--all", "--quiet", "--no-trunc"],
+    )
+        .contains(&id.to_owned())
+}
+
 pub fn assert_get_image_id(image_tagged_name: &str) -> String {
     assert_run::assert_run_stdout(
         "docker",

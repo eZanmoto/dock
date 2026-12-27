@@ -15,10 +15,11 @@ image, which records details of how and when the image was built. With Docker's
 containerd image store this gives an image a new ID each time that it's built,
 even if nothing has changed.
 
-`dock` removes the old version of an image after rebuilding it, but this fails
-if the old image has a different ID and a container is still using it. As such,
-if attestations were enabled then running `dock run-in` while `dock shell` was
-active in the same environment would fail, even if nothing had changed.
+`dock` replaces the old version of an image after rebuilding it, but the old
+image can't be removed while a container is still using it. As such, if
+attestations were enabled then running `dock run-in` while `dock shell` was
+active in the same environment would leave an extra image behind, even if nothing
+had changed.
 
 Approach
 --------

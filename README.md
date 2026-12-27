@@ -116,6 +116,12 @@ more easily build images repeatedly without leaving unnamed images behind. See
 [Docker Build `--replace`](https://seankelleher.ie/posts/docker_rbuild/) for
 more details on this concept.
 
+If a container is still using the old image, such as when `dock shell` is active,
+then the old image is kept with the tag `cached`, and the container isn't
+affected. The image is removed by the next rebuild after the container has been
+removed. If the image is replaced more than once while the container exists then
+the older image loses its tag, and can be removed using `docker image prune`.
+
 #### Container removal
 
 By default, `docker build` removes intermediate containers after a successful

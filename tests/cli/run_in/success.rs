@@ -124,6 +124,101 @@ fn run_in_unchanged_env_while_container_is_running() {
 
 #[test]
 // Given (1) the dock file defines an empty environment called `<env>`
+//     AND (2) a container is running in `<env>`
+//     AND (3) `<env>`'s Dockerfile has changed since the container was started
+// When `run-in <env> cat /test.txt` is run
+// Then (A) the command returns an exit code of 0
+//     AND (B) the command STDERR is empty
+//     AND (C) the command STDOUT contains the updated contents
+//     AND (D) the original container is still running
+//     AND (E) the old image still exists
+fn run_in_changed_env_while_container_is_running() {
+    let test_name = "run_in_changed_env_while_container_is_running";
+    // (1) (2) (3)
+    let setup = set_up_changed_env_with_container(test_name);
+    defer!{
+        docker::assert_remove_container(&setup.container_id);
+    };
+
+    let cmd_result =
+        run_test_cmd(&setup.test.dir, &[test_name, "cat", "/test.txt"]);
+
+    cmd_result
+        // (A)
+        .code(0)
+        // (B)
+        .stderr("")
+        // (C)
+        .stdout(format!("{test_name} new\n"));
+    // (D)
+    docker::assert_container_is_running(&setup.container_id);
+    // (E)
+    assert!(docker::image_id_exists(&setup.old_image_id));
+}
+
+// `set_up_changed_env_with_container` starts a container in an environment
+// called `test_name`, and then updates the environment's Dockerfile so that
+// `/test.txt` contains "<test_name> new" instead of "<test_name> old".
+fn set_up_changed_env_with_container(test_name: &str) -> ChangedEnvSetup {
+    let test = test_setup::assert_apply_with_empty_dock_yaml(&Definition{
+        name: test_name,
+        // We include the test name so that the image isn't shared with other
+        // tests, which would prevent it from being removed.
+        dockerfile_steps: &format!("RUN echo {test_name} old > /test.txt"),
+        fs: &hashmap!{},
+    });
+    run_test_cmd(&test.dir, &[test_name, "true"]).code(0);
+    let old_image_id = docker::assert_get_image_id(&test.image_tagged_name);
+    let container_id = docker::assert_run_detached(
+        &test.image_tagged_name,
+        &["sleep", "60"],
+    );
+
+    let dockerfile_path = format!("{}/{test_name}.Dockerfile", test.dir);
+    let dockerfile = fs::read_to_string(&dockerfile_path)
+        .expect("couldn't read Dockerfile");
+    fs::write(&dockerfile_path, dockerfile.replace(" old >", " new >"))
+        .expect("couldn't write Dockerfile");
+
+    ChangedEnvSetup{test, old_image_id, container_id}
+}
+
+struct ChangedEnvSetup {
+    test: References,
+    old_image_id: String,
+    container_id: String,
+}
+
+#[test]
+// Given (1) the dock file defines an empty environment called `<env>`
+//     AND (2) an old image for `<env>` was kept because a container was using
+//         it
+//     AND (3) the container has since been removed
+// When `run-in <env> true` is run
+// Then (A) the command returns an exit code of 0
+//     AND (B) the old image doesn't exist
+//     AND (C) the target image exists
+fn run_in_removes_old_image_after_container_is_removed() {
+    let test_name = "run_in_removes_old_image_after_container_is_removed";
+    // (1) (2)
+    let setup = set_up_changed_env_with_container(test_name);
+    run_test_cmd(&setup.test.dir, &[test_name, "true"]).code(0);
+    assert!(docker::image_id_exists(&setup.old_image_id));
+    // (3)
+    docker::assert_remove_container(&setup.container_id);
+
+    let cmd_result = run_test_cmd(&setup.test.dir, &[test_name, "true"]);
+
+    // (A)
+    cmd_result.code(0);
+    // (B)
+    assert!(!docker::image_id_exists(&setup.old_image_id));
+    // (C)
+    docker::assert_image_exists(&setup.test.image_tagged_name);
+}
+
+#[test]
+// Given (1) the dock file defines an empty environment called `<env>`
 //     AND (2) `<env>`'s Dockerfile creates a test file
 //     AND (3) the target image defined by `<env>` doesn't exist
 // When `run-in <env> cat test.txt` is run

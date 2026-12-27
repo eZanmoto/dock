@@ -40,6 +40,15 @@ pub enum AssertRunError {
     NonZeroExit{output: Output},
 }
 
+// `image_is_in_use` returns `true` if any containers, running or stopped, are
+// descended from `img`.
+pub fn image_is_in_use(img: &str) -> Result<bool, AssertRunError> {
+    let filter = format!("--filter=ancestor={img}");
+    let output = assert_run(["ps", "--all", "--quiet", &filter])?;
+
+    Ok(!output.stdout.is_empty())
+}
+
 // `stream_run` runs a `docker` subcommand but passes the file descriptors
 // for the standard streams of the current process to the child, so all input
 // and output will be passed as if the subcommand was the current process.
